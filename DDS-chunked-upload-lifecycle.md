@@ -10,6 +10,19 @@ chunk 4 | TEST<br /> | 5 | 2debfdcf79f03e4a65a667d21ef9de14
 
 # Upload without errors
 This is the baseline run. Sizes, hashes, and chunk order are all inline with the test file.
+
+Upload create payload: `{"name":"test_file.txt","content_type":"text%2Fplain","size":"15"}`
+
+Chunk 1 payload: `{"number":"1","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
+
+Chunk 2 payload: `{"number":"2","size":"3","hash":{"value":"7c0c0577834d29be479910502833588a","algorithm":"md5"}}`
+
+Chunk 3 payload: `{"number":"3","size":"2","hash":{"value":"bf072e9119077b4e76437a93986787ef","algorithm":"md5"}}`
+
+Chunk 4 payload: `{"number":"4","size":"5","hash":{"value":"2debfdcf79f03e4a65a667d21ef9de14","algorithm":"md5"}}`
+
+Complete Upload payload: `{"hash":{"value":"19af6b658424206d13f90ccd9b49fadf","algorithm":"md5"}}`
+
 ## Results
 ### Upload status
 ```
