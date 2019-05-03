@@ -1,4 +1,22 @@
+# Introduction
+
+The Duke Data Service provides API supports a multipart upload system to allow efficient uploads of large files (up to 5 Terabytes). The upload workflow has multiple stages. This workflow requires clients to:
+- register a new upload with the API, which requires the size of the overall file to be reported
+- wait for the upload to become consistent, as background processing is being done to ensure the storage backend is ready for the upload
+- split the file into smaller subsets
+- register a new 'chunk' for the upload with each subset, which requires the order of the subset in the overall file, the md5 of the subset, and the size of the subset. This returns a temporary url with an expiration
+- use the temporary url to upload the subset to the backend storage before the temporary url expires
+- complete the upload after all subsets have been registered and uploaded to their temporary urls. This endpoint will report that the upload has an inconsistency error, and other API endpoints will not download these uploads, in any of the following situations:
+  - the reported md5 for a 'chunk' does not match the md5 calculated by the storage backend for that subset when it was uploaded
+  - the reported size of the upload does not match the size calculated by the storage backend for all of the subsets combined
+
+It is possible for a client to create a file in the DDS that does not match the original file, but which does not report an inconsistency error, and can be downloaded by the download urls. This would not be discovered until a user downloads the complete file, and compares the MD5, and the size, of the actual file downloaded against the values reported by the upload client.
+
+In the following report, we document a number of scenarios which describe the various ways a client can upload a multipart file, including situations where the uploaded file does not match the actual file the client intended to upload.
+
 # File sizes and MD5s
+
+A test file was developed, and split into chunks, for use in the different scenarios:
 
 Description | Contents | Size | MD5
 ----------- | -------- | ---- | ---
@@ -8,7 +26,7 @@ chunk 2 | IS<br /> | 3 | 7c0c0577834d29be479910502833588a
 chunk 3 | A<br /> | 2 | bf072e9119077b4e76437a93986787ef
 chunk 4 | TEST<br /> | 5 | 2debfdcf79f03e4a65a667d21ef9de14
 
-# Upload without errors
+# Scenario: Upload without errors
 This is the baseline run. Sizes, hashes, and chunk order are all inline with the test file.
 
 Upload create payload: `{"name":"test_file.txt","content_type":"text%2Fplain","size":"15"}`
@@ -59,7 +77,7 @@ IS
 A
 TEST
 ```
-# Bad Upload MD5
+# Scenario: Client reports an incorrect MD5 that does not match the actual MD5 of the file being uploaded
 Complete Upload payload: `{"hash":{"value":"thisisabadmd5yo","algorithm":"md5"}}`
 ## Results
 ### Upload status
@@ -97,10 +115,12 @@ IS
 A
 TEST
 ```
-# Upload missing chunk 1
-Chunk 1 payload: `{"number":"2","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
+# Scenario: Client fails to register a chunk and reports the actual size of the file for the upload
+This can happen if the client just skips a chunk, or if the client reports chunk 1 as chunk 2, and then reports chunk 2 as chunk 2, which will overwrite the chunk 2 values reported for chunk 1.
 
-(This chunk will be overwritten when Chunk 2 is submitted.)
+Chunk 1 payload: `{"number":"2","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
+Chunk 2 payload: `{"number":"2","size":"3","hash":{"value":"7c0c0577834d29be479910502833588a","algorithm":"md5"}}`
+
 ## Results
 ### Upload status
 ```
@@ -132,12 +152,11 @@ Actual   | 0	| d41d8cd98f00b204e9800998ecf8427e
 ### Contents of downloaded file
 ```
 ```
-# Upload missing chunk 1 and size calculated from chunks 2-4
-Chunk 1 payload: `{"number":"2","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
-
-(This chunk will be overwritten when Chunk 2 is submitted.)
-
+# Scenario: Client fails to register a chunk but reports the size calculated from chunks 2-4 for the upload
 Upload create payload: `{"name":"test_file.txt","content_type":"text%2Fplain","size":"10"}`
+Chunk 1 payload: `{"number":"2","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
+Chunk 2 payload: `{"number":"2","size":"3","hash":{"value":"7c0c0577834d29be479910502833588a","algorithm":"md5"}}`
+
 ## Results
 ### Upload status
 ```
@@ -172,10 +191,17 @@ IS
 A
 TEST
 ```
-# Upload chunks are out of order
+# Scenario: Client registers the chunks in the wrong order
+In this scenario, the client reports the wrong number for one or more chunks. The number is used to specify the order of the chunks when the multipart upload is completed in the storage backend.
+
 Chunk 1 payload: `{"number":"5","size":"5","hash":{"value":"8f99594aa44f8617fa505d20f3d32ec2","algorithm":"md5"}}`
 
 Chunk 2 payload: `{"number":"6","size":"3","hash":{"value":"7c0c0577834d29be479910502833588a","algorithm":"md5"}}`
+
+Chunk 3 payload: `{"number":"3","size":"2","hash":{"value":"bf072e9119077b4e76437a93986787ef","algorithm":"md5"}}`
+
+Chunk 4 payload: `{"number":"4","size":"5","hash":{"value":"2debfdcf79f03e4a65a667d21ef9de14","algorithm":"md5"}}`
+
 ## Results
 ### Upload status
 ```
