@@ -1,6 +1,18 @@
 # Introduction
 
 The Duke Data Service provides API supports a multipart upload system to allow efficient uploads of large files (up to 5 Terabytes). The upload workflow has multiple stages. This workflow requires clients to:
+                                                                                         
+- **Create an Upload**
+  - `POST /projects/${project\_id}/uploads`
+- **Create each Chunk**                                                                  
+  - `PUT /uploads/${upload\_id}/chunks`
+- **Upload each Chunk**                                                                  
+- **Complete the Upload**
+  - `PUT /uploads/${upload\_id}/complete`                                                
+- **Create a File**
+  - `POST /files`
+
+Too verbose/needs formatting:
 - register a new upload with the API, which requires the size of the overall file to be reported
 - wait for the upload to become consistent, as background processing is being done to ensure the storage backend is ready for the upload
 - split the file into smaller subsets
