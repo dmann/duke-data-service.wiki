@@ -16,10 +16,11 @@ The Duke Data Service provides API supports a multipart upload system to allow e
 1. **Complete the Upload**
    - `PUT /uploads/{upload_id}/complete`                                                 
    - Once all file chunks have been created and successfully uploaded, the client completes the upload, providing an MD5 for the entire file.                                       
-   - The Upload's `completed_on` status is populated with a timestamp, but `is_consistent` remains `false` until DDS has processed the upload.                                     
+   - The upload's `completed_on` status is populated with a timestamp, but `is_consistent` remains `false` until DDS has processed the upload.                                     
    - When DDS processes the chunked upload, the upload's size, chunk order, and chunk MD5s are all verified against what has been uploaded to the storage provider.
      - If any part of the verification fails, the `error_on` and `error_message` statuses will be populated.
-     - Once complete, the `is_consistent` status is set to `true` whether or not verification has failed.                        
+     - Once complete, the `is_consistent` status is set to `true`, whether or not verification has failed.
+     - NOTE: The MD5 reported for the overall upload is not verified.
 1. **Create a File**
    - `POST /files`
    - The client provides a location within the project's folder hierarchy for the upload. 
