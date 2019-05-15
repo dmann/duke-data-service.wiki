@@ -1,16 +1,30 @@
 # Introduction
 
 The Duke Data Service provides API supports a multipart upload system to allow efficient uploads of large files (up to 5 Terabytes). The upload workflow has multiple stages. This workflow requires clients to:
-                                                                                         
-- **Create an Upload**
-  - `POST /projects/${project\_id}/uploads`
-- **Create each Chunk**                                                                  
-  - `PUT /uploads/${upload\_id}/chunks`
-- **Upload each Chunk**                                                                  
-- **Complete the Upload**
-  - `PUT /uploads/${upload\_id}/complete`                                                
-- **Create a File**
-  - `POST /files`
+
+
+1. **Create an Upload**
+   - `POST /projects/{project\_id}/uploads`
+   - The client provides the name, size, and content-type of the file they wish to upload.
+   - A UUID for the newly created Upload is returned as part of the response payload.
+1. **Create each Chunk**                                                                 
+   - `PUT /uploads/{upload\_id}/chunks`                                                   
+   - The client provides the number, size, and MD5 of the chunk. The number for each chunk must reflect the chunk's position within the file, starting with 1.                      
+   - The response payload is the JSON serialized signed temporary url                     
+1. **Upload each Chunk**
+   - The client uses the signed url to upload the chunk data to the storge provider.      
+1. **Complete the Upload**
+   - `PUT /uploads/{upload\_id}/complete`                                                 
+   - Once all file chunks have been created and successfully uploaded, the client completes the upload, providing an MD5 for the entire file.                                       
+   - The Upload's `completed\_on` status is populated with a timestamp, but `is_consistent` remains `false` until DDS has processed the upload.                                     
+   - When DDS processes the chunked upload, the upload's size, chunk order, and chunk MD5s are all verified against what has been uploaded to the storge provider.
+     - If any part of the verification fails, the `error_on` and `error_message` statuses will be populated.
+     - Once complete, the `is_consistent` status is set to `true`.                        
+1. **Create a File**
+   - `POST /files`
+   - The client provides a location within the project's folder heirarchy for the upload. 
+   - This allows DDS users to navigate to the file for downloading.                       
+
 
 Too verbose/needs formatting:
 - register a new upload with the API, which requires the size of the overall file to be reported
